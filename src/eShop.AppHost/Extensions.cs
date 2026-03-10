@@ -1,4 +1,6 @@
-﻿using Aspire.Hosting.Eventing;
+﻿using System.Text.RegularExpressions;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Eventing;
 using Aspire.Hosting.Lifecycle;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
@@ -43,6 +45,93 @@ internal static class Extensions
             });
 
             return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Adds a lifecycle hook that rewrites <c>http(s)://localhost:{port}</c> environment variable
+    /// values to the corresponding GitHub Codespace forwarding URL when running inside a Codespace.
+    /// The Codespace name is read from the <c>CODESPACE_NAME</c> environment variable and the
+    /// forwarding domain from <c>GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN</c>
+    /// (defaulting to <c>app.github.dev</c>).
+    /// </summary>
+    public static IDistributedApplicationBuilder AddCodespaceUrlTransformation(this IDistributedApplicationBuilder builder)
+    {
+        builder.Services.TryAddEventingSubscriber<CodespaceUrlTransformSubscriber>();
+        return builder;
+    }
+
+    private sealed class CodespaceUrlTransformSubscriber : IDistributedApplicationEventingSubscriber
+    {
+        private static readonly Regex LocalhostUrlRegex =
+            new(@"^(https?)://localhost:(\d+)(/.*)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        public Task SubscribeAsync(IDistributedApplicationEventing eventing, DistributedApplicationExecutionContext executionContext, CancellationToken cancellationToken)
+        {
+            var codespaceName = Environment.GetEnvironmentVariable("CODESPACE_NAME");
+            var domain = Environment.GetEnvironmentVariable("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+                         ?? "app.github.dev";
+
+            if (string.IsNullOrEmpty(codespaceName))
+            {
+                return Task.CompletedTask;
+            }
+
+            eventing.Subscribe<BeforeStartEvent>((@event, ct) =>
+            {
+                foreach (var resource in @event.Model.GetProjectResources())
+                {
+                    resource.Annotations.Add(new EnvironmentCallbackAnnotation(context =>
+                    {
+                        var keys = context.EnvironmentVariables.Keys.ToList();
+                        foreach (var key in keys)
+                        {
+                            switch (context.EnvironmentVariables[key])
+                            {
+                                case IValueProvider provider:
+                                    context.EnvironmentVariables[key] =
+                                        new CodespaceUrlValueProvider(provider, codespaceName, domain);
+                                    break;
+                                case string strVal:
+                                    context.EnvironmentVariables[key] =
+                                        TransformUrl(strVal, codespaceName, domain);
+                                    break;
+                            }
+                        }
+                    }));
+                }
+
+                return Task.CompletedTask;
+            });
+
+            return Task.CompletedTask;
+        }
+
+        internal static string TransformUrl(string url, string codespaceName, string domain)
+        {
+            var match = LocalhostUrlRegex.Match(url);
+            if (!match.Success)
+            {
+                return url;
+            }
+
+            var port = match.Groups[2].Value;
+            var path = match.Groups[3].Success ? match.Groups[3].Value : string.Empty;
+            return $"https://{codespaceName}-{port}.{domain}{path}";
+        }
+    }
+
+    private sealed class CodespaceUrlValueProvider(
+        IValueProvider inner,
+        string codespaceName,
+        string domain) : IValueProvider
+    {
+        public async ValueTask<string?> GetValueAsync(CancellationToken cancellationToken = default)
+        {
+            var value = await inner.GetValueAsync(cancellationToken);
+            return string.IsNullOrEmpty(value)
+                ? value
+                : CodespaceUrlTransformSubscriber.TransformUrl(value, codespaceName, domain);
         }
     }
 
