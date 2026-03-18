@@ -35,8 +35,9 @@ The storefront is branded "AdventureWorks" and sells fictional products with AI-
 ## 2. Main Features
 
 ### User-Facing
+
 | Feature | Description |
-|---------|-------------|
+| ------- | ----------- |
 | **Product Catalog** | Browse, search, and filter products by brand and type |
 | **AI-powered search** | Semantic product search via Azure OpenAI or Ollama (optional) |
 | **Shopping Basket** | Add/remove items; persisted in Redis across sessions |
@@ -45,8 +46,9 @@ The storefront is branded "AdventureWorks" and sells fictional products with AI-
 | **Multi-platform** | Full web app (Blazor) + native mobile app (.NET MAUI) + Hybrid app |
 
 ### Backend / Admin
+
 | Feature | Description |
-|---------|-------------|
+| ------- | ----------- |
 | **Event Bus** | Async inter-service communication via RabbitMQ |
 | **Order Workflow** | Automated order and payment processing via background workers |
 | **Webhooks** | External system notifications with configurable retry logic |
@@ -61,7 +63,7 @@ eShop is a **microservices** application. Each service is independently deployab
 
 ### Service Topology
 
-```
+```text
 ┌──────────────────────────────────────────────────────────┐
 │              eShop.AppHost  (.NET Aspire)                 │
 │   Orchestrates all services, databases, and containers    │
@@ -99,7 +101,7 @@ eShop is a **microservices** application. Each service is independently deployab
 ### Communication Patterns
 
 | Pattern | Where Used |
-|---------|-----------|
+| ------- | ---------- |
 | **HTTP/REST** | WebApp ↔ Catalog, Ordering, Webhooks APIs |
 | **gRPC** | Basket.API (binary protocol for efficient cart ops) |
 | **RabbitMQ** (async) | All cross-service integration events |
@@ -108,7 +110,7 @@ eShop is a **microservices** application. Each service is independently deployab
 
 ### End-to-End Flow: Placing an Order
 
-```
+```text
 1. User clicks "Place Order" in WebApp
        │
        ▼
@@ -144,7 +146,7 @@ eShop is a **microservices** application. Each service is independently deployab
 ## 4. Key Technologies
 
 | Category | Technology | Version |
-|----------|-----------|---------|
+| -------- | ---------- | ------- |
 | **Runtime** | .NET SDK | 10.0.100 |
 | **Orchestration** | .NET Aspire | 13.1.0 |
 | **Web framework** | ASP.NET Core + Blazor (Interactive Server) | 10.0.x |
@@ -172,7 +174,7 @@ eShop is a **microservices** application. Each service is independently deployab
 
 ## 5. Repository Structure
 
-```
+```text
 eShop/
 │
 ├── src/
@@ -225,7 +227,7 @@ eShop/
 ### Prerequisites
 
 | Tool | Purpose | Install |
-|------|---------|---------|
+| ---- | ------- | ------- |
 | .NET 10 SDK | Build and run all services | [dot.net/download](https://dot.net/download) |
 | Docker Desktop | Runs PostgreSQL, Redis, RabbitMQ containers | [docker.com](https://docs.docker.com/engine/install/) |
 | Node.js (optional) | E2E Playwright tests only | [nodejs.org](https://nodejs.org/) |
@@ -246,14 +248,14 @@ dotnet run --project src/eShop.AppHost/eShop.AppHost.csproj
 
 Watch the terminal for this line — it contains your one-time dashboard login token:
 
-```
+```text
 Login to the dashboard at: http://localhost:19888/login?t=<your-token>
 ```
 
 ### Service URLs
 
 | Service | URL | Notes |
-|---------|-----|-------|
+| ------- | --- | ----- |
 | **WebApp** (storefront) | http://localhost:5500 | Main UI — start here |
 | **Aspire Dashboard** | http://localhost:19888 | Logs, traces, metrics, service health |
 | **Identity.API** | https://localhost:5501 | OAuth2 login |
@@ -457,7 +459,7 @@ All inter-service events inherit from this. Examples from `Ordering.API`:
 
 **Publishing flow:**
 
-```
+```text
 1. Handler calls _orderingIntegrationEventService.AddAndSaveEventAsync(event)
         │
         ▼ (written to IntegrationEventLog table in the same DB transaction)
@@ -530,7 +532,7 @@ For CI, the env var `ESHOP_USE_HTTP_ENDPOINTS=1` forces HTTP mode to avoid certi
 ### Test Summary
 
 | Project | Type | What It Covers |
-|---------|------|---------------|
+| ------- | ---- | -------------- |
 | `Ordering.UnitTests` | Unit | Order aggregate logic, domain events, value object equality |
 | `Basket.UnitTests` | Unit | Basket handlers, Redis repository mock |
 | `ClientApp.UnitTests` | Unit | MAUI viewmodels, service layer |
@@ -543,7 +545,7 @@ For CI, the env var `ESHOP_USE_HTTP_ENDPOINTS=1` forces HTTP mode to avoid certi
 ## 9. Key Files Reference
 
 | Path | Why It Matters |
-|------|---------------|
+| ---- | -------------- |
 | `src/eShop.AppHost/Program.cs` | **Read this first.** Defines every service, database, and connection in the system |
 | `src/eShop.ServiceDefaults/Extensions.cs` | One `AddServiceDefaults()` call configures OTel, health checks, and resilience for every service |
 | `src/WebApp/Program.cs` | Blazor web app entry point; registers all HTTP clients and authentication |
