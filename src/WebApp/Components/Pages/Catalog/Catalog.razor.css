@@ -98,6 +98,17 @@
     margin-top: 1.5rem;
 }
 
+.catalog-item-wrapper {
+    position: relative;
+    display: inline-block;
+}
+
+.catalog-item-wrapper .favorite-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+}
+
 ::deep a {
     display: flex;
     padding: 12px 20px;
