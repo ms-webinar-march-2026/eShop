@@ -20,7 +20,10 @@
             <div class="catalog-items">
                 @foreach (var item in catalogResult.Data)
                 {
-                    <CatalogListItem Item="@item" />
+                    <div class="catalog-item-wrapper">
+                        <CatalogListItem Item="@item" />
+                        <FavoriteButton ProductId="@item.Id" />
+                    </div>
                 }
             </div>
 

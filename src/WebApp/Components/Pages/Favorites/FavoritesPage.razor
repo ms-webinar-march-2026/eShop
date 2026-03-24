@@ -1,0 +1,65 @@
+@page "/favorites"
+@using eShop.WebApp.Components.Catalog
+@using eShop.WebAppComponents.Catalog
+@using eShop.WebAppComponents.Services
+@inject FavoritesState FavoritesState
+@inject CatalogService CatalogService
+@inject IProductImageUrlProvider ProductImages
+@attribute [Authorize]
+@rendermode InteractiveServer
+
+<PageTitle>My Favorites | AdventureWorks</PageTitle>
+<SectionContent SectionName="page-header-title">My Favorites</SectionContent>
+<SectionContent SectionName="page-header-subtitle">Items you've saved for later.</SectionContent>
+
+<div class="catalog">
+    @if (!loaded)
+    {
+        <p>Loading...</p>
+    }
+    else if (favoriteItems.Count == 0)
+    {
+        <p>You haven't saved any favorites yet. <a href="">Browse the catalog.</a></p>
+    }
+    else
+    {
+        <div class="catalog-items">
+            @foreach (var item in favoriteItems)
+            {
+                <div class="catalog-item-wrapper">
+                    <div class="catalog-item">
+                        <a class="catalog-product" href="item/@item.Id" data-enhance-nav="false">
+                            <span class="catalog-product-image">
+                                <img alt="@item.Name" src="@ProductImages.GetProductImageUrl(item)" />
+                            </span>
+                            <span class="catalog-product-content">
+                                <span class="name">@item.Name</span>
+                                <span class="price">$@item.Price.ToString("0.00")</span>
+                            </span>
+                        </a>
+                    </div>
+                    <FavoriteButton ProductId="@item.Id" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<CatalogItem> favoriteItems = [];
+    private bool loaded;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        var ids = await FavoritesState.GetFavoritesAsync();
+        if (ids.Count > 0)
+        {
+            favoriteItems = await CatalogService.GetCatalogItems(ids);
+        }
+
+        loaded = true;
+        StateHasChanged();
+    }
+}
