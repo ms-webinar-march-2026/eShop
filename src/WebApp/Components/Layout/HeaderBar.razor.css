@@ -55,11 +55,23 @@
 
 .eshop-header .logo-header {
     color: black;
-    margin-right: auto;
     width: 20vw;
     height: auto;
     max-width: 250px;
     min-width: 100px;
+}
+
+.eshop-header .logo-avanade-link {
+    width: 12vw;
+    height: auto;
+    max-width: 160px;
+    min-width: 80px;
+    margin-right: auto;
+}
+
+.eshop-header .logo-avanade {
+    width: 100%;
+    height: auto;
 }
 
 .eshop-header-navbar {
